@@ -1,0 +1,377 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_1t4qf2t" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.46.1" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.5.0">
+  <bpmn:process id="PAYMENT_PROCESS" name="Payment Process" isExecutable="true">
+    <bpmn:extensionElements>
+      <zeebe:userTaskForm id="UserTaskForm_2e0hdi8">{"components":[{"label":"Review Result","values":[{"label":"Approve","value":"APPROVE"},{"label":"Reject","value":"REJECT"}],"type":"select","id":"Field_ReviewResult","key":"reviewResult","validate":{"required":true},"layout":{"row":"Row_0l0rxse"}}],"executionPlatform":"Camunda Cloud","executionPlatformVersion":"8.5.0","exporter":{"name":"Camunda Modeler","version":"5.46.1"},"schemaVersion":19,"id":"manual-check","type":"default"}</zeebe:userTaskForm>
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="START" name="Start">
+      <bpmn:outgoing>Flow_033230x</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="CREATE_PAYMENT" name="Create payment">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="createPayment" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_033230x</bpmn:incoming>
+      <bpmn:outgoing>Flow_0komiu1</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_033230x" sourceRef="START" targetRef="CREATE_PAYMENT" />
+    <bpmn:serviceTask id="DEBIT_ACCOUNT" name="Debit account">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="debitAccount" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0komiu1</bpmn:incoming>
+      <bpmn:outgoing>Flow_1to4zpj</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_0komiu1" sourceRef="CREATE_PAYMENT" targetRef="DEBIT_ACCOUNT" />
+    <bpmn:serviceTask id="FRAUD_CHECK" name="Fraud check">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="fraudCheck" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1to4zpj</bpmn:incoming>
+      <bpmn:outgoing>Flow_17glx93</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_1to4zpj" sourceRef="DEBIT_ACCOUNT" targetRef="FRAUD_CHECK" />
+    <bpmn:exclusiveGateway id="FRAUD_RESULT" name="Fraud Result">
+      <bpmn:incoming>Flow_17glx93</bpmn:incoming>
+      <bpmn:outgoing>FRAUD_MANUAL_CHECK</bpmn:outgoing>
+      <bpmn:outgoing>FRAUD_APPROVE</bpmn:outgoing>
+      <bpmn:outgoing>FRAUD_REJECT</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="Flow_17glx93" sourceRef="FRAUD_CHECK" targetRef="FRAUD_RESULT" />
+    <bpmn:userTask id="MANUAL_CHECK" name="Manual check">
+      <bpmn:extensionElements>
+        <zeebe:assignmentDefinition assignee="demo" />
+        <zeebe:formDefinition formKey="camunda-forms:bpmn:UserTaskForm_2e0hdi8" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>FRAUD_MANUAL_CHECK</bpmn:incoming>
+      <bpmn:outgoing>Flow_06465r6</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="FRAUD_MANUAL_CHECK" name="Manual check" sourceRef="FRAUD_RESULT" targetRef="MANUAL_CHECK">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=fraudResult = "MANUAL_CHECK"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:serviceTask id="TRANSFER_TO_COUNTERPARTY" name="Transfer to counterparty">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="transferToCounterparty" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_14lx6u5</bpmn:incoming>
+      <bpmn:outgoing>Flow_1kllxdb</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="COMPLETE_PAYMENT" name="Complete payment">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="completePayment" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1kllxdb</bpmn:incoming>
+      <bpmn:outgoing>Flow_0cpskp7</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_1kllxdb" sourceRef="TRANSFER_TO_COUNTERPARTY" targetRef="COMPLETE_PAYMENT" />
+    <bpmn:endEvent id="SUCCESS" name="Success">
+      <bpmn:incoming>Flow_1jitzna</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="NOTIFY_CLIENT_SUCCESS" name="Notify client success">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="notifyClient" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0cpskp7</bpmn:incoming>
+      <bpmn:outgoing>Flow_1jitzna</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_0cpskp7" sourceRef="COMPLETE_PAYMENT" targetRef="NOTIFY_CLIENT_SUCCESS" />
+    <bpmn:sequenceFlow id="Flow_1jitzna" sourceRef="NOTIFY_CLIENT_SUCCESS" targetRef="SUCCESS" />
+    <bpmn:serviceTask id="BLOCK_PAYMENT" name="Block payment">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="blockPayment" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1io5za6</bpmn:incoming>
+      <bpmn:outgoing>Flow_0x4w8nk</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="REFUND_ACCOUNT" name="Refund account">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="refundAccount" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0x4w8nk</bpmn:incoming>
+      <bpmn:outgoing>Flow_0jwcz0l</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_0x4w8nk" sourceRef="BLOCK_PAYMENT" targetRef="REFUND_ACCOUNT" />
+    <bpmn:parallelGateway id="Gateway_1hzpysj">
+      <bpmn:incoming>Flow_0jwcz0l</bpmn:incoming>
+      <bpmn:outgoing>Flow_0l9nfat</bpmn:outgoing>
+      <bpmn:outgoing>Flow_07gx4pu</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:sequenceFlow id="Flow_0jwcz0l" sourceRef="REFUND_ACCOUNT" targetRef="Gateway_1hzpysj" />
+    <bpmn:serviceTask id="NOTIFY_SECURITY" name="Notify security">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="notifySecurity" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0l9nfat</bpmn:incoming>
+      <bpmn:outgoing>Flow_02jth4b</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_0l9nfat" sourceRef="Gateway_1hzpysj" targetRef="NOTIFY_SECURITY" />
+    <bpmn:serviceTask id="NOTIFY_CLIENT_BLOCKED" name="Notify client blocked">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="notifyClient" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_07gx4pu</bpmn:incoming>
+      <bpmn:outgoing>Flow_0e2f9rb</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_07gx4pu" sourceRef="Gateway_1hzpysj" targetRef="NOTIFY_CLIENT_BLOCKED" />
+    <bpmn:parallelGateway id="Gateway_0uj03ky">
+      <bpmn:incoming>Flow_0e2f9rb</bpmn:incoming>
+      <bpmn:incoming>Flow_02jth4b</bpmn:incoming>
+      <bpmn:outgoing>Flow_1e7sdnj</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:sequenceFlow id="Flow_0e2f9rb" sourceRef="NOTIFY_CLIENT_BLOCKED" targetRef="Gateway_0uj03ky" />
+    <bpmn:sequenceFlow id="Flow_02jth4b" sourceRef="NOTIFY_SECURITY" targetRef="Gateway_0uj03ky" />
+    <bpmn:endEvent id="BLOCKED" name="Blocked">
+      <bpmn:incoming>Flow_1e7sdnj</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1e7sdnj" sourceRef="Gateway_0uj03ky" targetRef="BLOCKED" />
+    <bpmn:exclusiveGateway id="Gateway_0oonxyo">
+      <bpmn:incoming>FRAUD_APPROVE</bpmn:incoming>
+      <bpmn:incoming>FRAUD_MANUAL_APPROVE</bpmn:incoming>
+      <bpmn:incoming>CUT_OFF_TIME_APPROVE</bpmn:incoming>
+      <bpmn:outgoing>Flow_14lx6u5</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="FRAUD_APPROVE" name="Approve" sourceRef="FRAUD_RESULT" targetRef="Gateway_0oonxyo">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=fraudResult = "APPROVE"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="FRAUD_MANUAL_APPROVE" name="Approve" sourceRef="Gateway_01e86j6" targetRef="Gateway_0oonxyo">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=reviewResult = "APPROVE"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:exclusiveGateway id="Gateway_01e86j6">
+      <bpmn:incoming>Flow_06465r6</bpmn:incoming>
+      <bpmn:outgoing>FRAUD_MANUAL_APPROVE</bpmn:outgoing>
+      <bpmn:outgoing>FRAUD_MANUAL_REJECT</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="Flow_06465r6" sourceRef="MANUAL_CHECK" targetRef="Gateway_01e86j6" />
+    <bpmn:sequenceFlow id="FRAUD_REJECT" name="Reject" sourceRef="FRAUD_RESULT" targetRef="Gateway_0mko4jq">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=fraudResult = "REJECT"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="FRAUD_MANUAL_REJECT" name="Reject" sourceRef="Gateway_01e86j6" targetRef="Gateway_0mko4jq">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=reviewResult = "REJECT"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="CUT_OFF_TIME_APPROVE" name="Cut off time approve (20m)" sourceRef="CUT_OFF_TIME" targetRef="Gateway_0oonxyo" />
+    <bpmn:boundaryEvent id="CUT_OFF_TIME" name="Cut off time" attachedToRef="MANUAL_CHECK">
+      <bpmn:outgoing>CUT_OFF_TIME_APPROVE</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerEventDefinition_0l04vrh">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT20M</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="Flow_1io5za6" sourceRef="Gateway_0mko4jq" targetRef="BLOCK_PAYMENT" />
+    <bpmn:sequenceFlow id="Flow_14lx6u5" sourceRef="Gateway_0oonxyo" targetRef="TRANSFER_TO_COUNTERPARTY" />
+    <bpmn:exclusiveGateway id="Gateway_0mko4jq">
+      <bpmn:incoming>FRAUD_REJECT</bpmn:incoming>
+      <bpmn:incoming>FRAUD_MANUAL_REJECT</bpmn:incoming>
+      <bpmn:outgoing>Flow_1io5za6</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="PAYMENT_PROCESS">
+      <bpmndi:BPMNShape id="StartEvent_1_di" bpmnElement="START">
+        <dc:Bounds x="182" y="162" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="189" y="205" width="24" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_16g6ylt_di" bpmnElement="CREATE_PAYMENT">
+        <dc:Bounds x="270" y="140" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1gpon8g_di" bpmnElement="DEBIT_ACCOUNT">
+        <dc:Bounds x="410" y="140" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1u3fbnd_di" bpmnElement="FRAUD_CHECK">
+        <dc:Bounds x="550" y="140" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_07aghha_di" bpmnElement="FRAUD_RESULT" isMarkerVisible="true">
+        <dc:Bounds x="685" y="155" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="679" y="212" width="63" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0ehf759_di" bpmnElement="MANUAL_CHECK">
+        <dc:Bounds x="830" y="140" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0sstr0z_di" bpmnElement="TRANSFER_TO_COUNTERPARTY">
+        <dc:Bounds x="1170" y="140" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0ahtc20_di" bpmnElement="COMPLETE_PAYMENT">
+        <dc:Bounds x="1320" y="140" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1rxf0gp_di" bpmnElement="SUCCESS">
+        <dc:Bounds x="1592" y="162" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1589" y="138" width="42" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0s6bk8s_di" bpmnElement="NOTIFY_CLIENT_SUCCESS">
+        <dc:Bounds x="1460" y="140" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1nxxm3r_di" bpmnElement="BLOCK_PAYMENT">
+        <dc:Bounds x="1170" y="330" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0x4z6f5_di" bpmnElement="REFUND_ACCOUNT">
+        <dc:Bounds x="1320" y="330" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1hzpysj_di" bpmnElement="Gateway_1hzpysj">
+        <dc:Bounds x="1455" y="345" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_02ug88n_di" bpmnElement="NOTIFY_SECURITY">
+        <dc:Bounds x="1510" y="280" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_062mgfi" bpmnElement="NOTIFY_CLIENT_BLOCKED">
+        <dc:Bounds x="1510" y="380" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0uj03ky_di" bpmnElement="Gateway_0uj03ky">
+        <dc:Bounds x="1615" y="345" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_14j04a8_di" bpmnElement="BLOCKED">
+        <dc:Bounds x="1692" y="352" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1690" y="395" width="40" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0oonxyo_di" bpmnElement="Gateway_0oonxyo" isMarkerVisible="true">
+        <dc:Bounds x="1085" y="155" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_01e86j6_di" bpmnElement="Gateway_01e86j6" isMarkerVisible="true">
+        <dc:Bounds x="855" y="255" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0mko4jq_di" bpmnElement="Gateway_0mko4jq" isMarkerVisible="true">
+        <dc:Bounds x="855" y="345" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_08vdubj_di" bpmnElement="CUT_OFF_TIME">
+        <dc:Bounds x="912" y="162" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="941" y="192" width="57" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_033230x_di" bpmnElement="Flow_033230x">
+        <di:waypoint x="218" y="180" />
+        <di:waypoint x="270" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0komiu1_di" bpmnElement="Flow_0komiu1">
+        <di:waypoint x="370" y="180" />
+        <di:waypoint x="410" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1to4zpj_di" bpmnElement="Flow_1to4zpj">
+        <di:waypoint x="510" y="180" />
+        <di:waypoint x="550" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_17glx93_di" bpmnElement="Flow_17glx93">
+        <di:waypoint x="650" y="180" />
+        <di:waypoint x="685" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1ft54f8_di" bpmnElement="FRAUD_MANUAL_CHECK">
+        <di:waypoint x="735" y="180" />
+        <di:waypoint x="830" y="180" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="750" y="162" width="68" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1kllxdb_di" bpmnElement="Flow_1kllxdb">
+        <di:waypoint x="1270" y="180" />
+        <di:waypoint x="1320" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0cpskp7_di" bpmnElement="Flow_0cpskp7">
+        <di:waypoint x="1420" y="180" />
+        <di:waypoint x="1460" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1jitzna_di" bpmnElement="Flow_1jitzna">
+        <di:waypoint x="1560" y="180" />
+        <di:waypoint x="1592" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0x4w8nk_di" bpmnElement="Flow_0x4w8nk">
+        <di:waypoint x="1270" y="370" />
+        <di:waypoint x="1320" y="370" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0jwcz0l_di" bpmnElement="Flow_0jwcz0l">
+        <di:waypoint x="1420" y="370" />
+        <di:waypoint x="1455" y="370" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0l9nfat_di" bpmnElement="Flow_0l9nfat">
+        <di:waypoint x="1480" y="345" />
+        <di:waypoint x="1480" y="320" />
+        <di:waypoint x="1510" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_07gx4pu_di" bpmnElement="Flow_07gx4pu">
+        <di:waypoint x="1480" y="395" />
+        <di:waypoint x="1480" y="420" />
+        <di:waypoint x="1510" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0e2f9rb_di" bpmnElement="Flow_0e2f9rb">
+        <di:waypoint x="1610" y="420" />
+        <di:waypoint x="1640" y="420" />
+        <di:waypoint x="1640" y="395" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_02jth4b_di" bpmnElement="Flow_02jth4b">
+        <di:waypoint x="1610" y="320" />
+        <di:waypoint x="1640" y="320" />
+        <di:waypoint x="1640" y="345" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1e7sdnj_di" bpmnElement="Flow_1e7sdnj">
+        <di:waypoint x="1665" y="370" />
+        <di:waypoint x="1692" y="370" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0uh9zls_di" bpmnElement="FRAUD_APPROVE">
+        <di:waypoint x="710" y="155" />
+        <di:waypoint x="710" y="80" />
+        <di:waypoint x="1110" y="80" />
+        <di:waypoint x="1110" y="155" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="890" y="62" width="41" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1m3e5e9_di" bpmnElement="FRAUD_MANUAL_APPROVE">
+        <di:waypoint x="905" y="280" />
+        <di:waypoint x="1110" y="280" />
+        <di:waypoint x="1110" y="205" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="986" y="262" width="41" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_06465r6_di" bpmnElement="Flow_06465r6">
+        <di:waypoint x="880" y="220" />
+        <di:waypoint x="880" y="255" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_09zpczl_di" bpmnElement="FRAUD_REJECT">
+        <di:waypoint x="710" y="205" />
+        <di:waypoint x="710" y="370" />
+        <di:waypoint x="855" y="370" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="710" y="343" width="32" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1f7eigu_di" bpmnElement="FRAUD_MANUAL_REJECT">
+        <di:waypoint x="880" y="305" />
+        <di:waypoint x="880" y="345" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="880" y="321" width="32" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0wfw87g_di" bpmnElement="CUT_OFF_TIME_APPROVE">
+        <di:waypoint x="948" y="180" />
+        <di:waypoint x="1085" y="180" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1004" y="166" width="72" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1io5za6_di" bpmnElement="Flow_1io5za6">
+        <di:waypoint x="905" y="370" />
+        <di:waypoint x="1170" y="370" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_14lx6u5_di" bpmnElement="Flow_14lx6u5">
+        <di:waypoint x="1135" y="180" />
+        <di:waypoint x="1170" y="180" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
